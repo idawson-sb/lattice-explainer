@@ -11,6 +11,14 @@ import * as x25519 from './ch/x25519.js';
 import * as hybrid from './ch/hybrid.js';
 import { addTips } from './tips.js';
 
+// Credit to the author of the source notes, shown at the top of every chapter.
+const CREDIT = `<div class="credit">This explainer is based on
+  <a href="https://cryptography101.ca/wp-content/uploads/lattice-based-cryptography.pdf" target="_blank" rel="noopener"><b>“A Gentle Introduction to Lattice-Based Cryptography”</b></a>
+  by <b>Alfred Menezes</b>, University of Waterloo
+  (<a href="https://cryptography101.ca/" target="_blank" rel="noopener">cryptography101.ca</a>).
+  The structure, examples and section numbers come from his notes. Please read the original.
+  Professor Menezes did not make or review this site; any errors are ours.</div>`;
+
 const chapters = [lattice, babai, lll, lwe, regev, mlkem, mldsa, x25519, hybrid];
 const tabs = document.getElementById('tabs'), root = document.getElementById('chapters');
 const state = new Map();
@@ -22,7 +30,7 @@ chapters.forEach((ch, i) => {
   tabs.appendChild(b);
   const sec = document.createElement('section');
   sec.className = 'chapter';
-  sec.innerHTML = `<div class="text">${ch.html}</div><div class="stage"></div>`;
+  sec.innerHTML = `<div class="text">${CREDIT}${ch.html}</div><div class="stage"></div>`;
   root.appendChild(sec);
   addTips(sec.querySelector('.text'), ch.glossary);
   state.set(ch.id, { ch, b, sec, stage: null });

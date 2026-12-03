@@ -1,7 +1,22 @@
 # Lattice cryptography, step by step
 
 An interactive three.js page that shows how lattice-based cryptography works.
-It follows A. Menezes, "A Gentle Introduction to Lattice-Based Cryptography" (v3.6).
+Live site: https://idawson-sb.github.io/lattice-explainer/
+
+## Credit
+
+This explainer is based on **"A Gentle Introduction to Lattice-Based Cryptography"** by
+**Alfred Menezes**, University of Waterloo:
+
+- Original notes (PDF): https://cryptography101.ca/wp-content/uploads/lattice-based-cryptography.pdf
+- Author's course site: https://cryptography101.ca/
+
+The chapter structure, worked examples, figures that the pictures follow, and section numbers
+come from his notes (version 3.6). Please read the original. Professor Menezes did not make or
+review this site; any errors are ours.
+
+The X25519 and hybrid TLS chapters also use RFC 7748 and the IETF draft
+draft-ietf-tls-ecdhe-mlkem. ML-KEM and ML-DSA follow NIST FIPS 203 and FIPS 204.
 
 ## Run it
 

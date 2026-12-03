@@ -95,3 +95,8 @@ code.has-tip:hover, code.has-tip:focus { background: #1e1b3a; border-bottom-colo
 .lbl.pname { font-size: 12.5px; font-weight: 600; color: #e2e8f0; background: rgba(11,15,23,.75); }
 .lbl.pname.sec { color: #f87171; } .lbl.pname.pub { color: #4ade80; }
 .lbl.arrowtxt { font-size: 11px; color: #c4b5fd; background: rgba(30,27,58,.9); }
+
+/* author credit */
+.brand small a, .credit a { color: #c4b5fd; }
+.credit { font-size: 12px; line-height: 1.5; color: #a5b4c8; background: #0d1320; border: 1px solid #312e81;
+  border-radius: 8px; padding: 8px 10px; margin: 0 0 14px; }
