@@ -20,8 +20,8 @@ export function makeClock(scene, { R = 10 } = {}) {
     clear(root);
     ring(C.good, 0, Math.PI, R - 0.6, R + 0.0, 0.35);   // |x| < q/4 → 0
     ring(C.bad, Math.PI, Math.PI, R - 0.6, R + 0.0, 0.35); // otherwise → 1
-    root.add(label('near 0 → bit <b>0</b>', [0, R * 0.45, 0], 'b1 big'));
-    root.add(label('near q/2 → bit <b>1</b>', [0, -R * 0.45, 0], 'red big'));
+    root.add(label('near 0 → bit <b>0</b>', [0, R * 0.25, 0], 'b1 big'));
+    root.add(label('near q/2 → bit <b>1</b>', [0, -R * 0.25, 0], 'red big'));
     // Ticks: one per number for small q, else about 48 ticks. Numbers every 10 (small q).
     const small = q <= 120, step = small ? 1 : Math.ceil(q / 48);
     for (let x = 0; x < q; x += step) {
@@ -45,7 +45,7 @@ export function makeClock(scene, { R = 10 } = {}) {
     root.add(label(`after ${q - 1} comes 0 again`, at(q * 0.93, q, R + 4.6), 'small'));
   }
   // Bars: counts per bin, drawn outward from the ring.
-  function bars(hist, q, color, { scale = 1, z = 0, r0 = R + 0.1 } = {}) {
+  function bars(hist, q, color, { scale = 1, z = 0, r0 = R + 0.1, widthFrac = 0.8, shift = 0 } = {}) {
     const bins = hist.length, max = Math.max(1, ...hist);
     const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
     const mesh = new THREE.InstancedMesh(geo, mat, bins);
@@ -53,8 +53,8 @@ export function makeClock(scene, { R = 10 } = {}) {
     let n = 0;
     hist.forEach((c, i) => {
       if (!c) return;
-      const h = Math.max(0.15, (c / max) * 6 * scale), x = ((i + 0.5) / bins) * q, a = ang(x, q);
-      const w = Math.max(0.05, ((2 * Math.PI * (r0 + h / 2)) / bins) * 0.8);
+      const h = Math.max(0.15, (c / max) * 6 * scale), x = ((i + 0.5 + shift) / bins) * q, a = ang(x, q);
+      const w = Math.max(0.05, ((2 * Math.PI * (r0 + h / 2)) / bins) * widthFrac);
       pos.set((r0 + h / 2) * Math.cos(a), (r0 + h / 2) * Math.sin(a), z);
       qn.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a);
       sc.set(h, w, 0.5);

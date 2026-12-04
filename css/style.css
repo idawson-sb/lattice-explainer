@@ -100,3 +100,12 @@ code.has-tip:hover, code.has-tip:focus { background: #1e1b3a; border-bottom-colo
 .brand small a, .credit a { color: #c4b5fd; }
 .credit { font-size: 12px; line-height: 1.5; color: #a5b4c8; background: #0d1320; border: 1px solid #312e81;
   border-radius: 8px; padding: 8px 10px; margin: 0 0 14px; }
+
+/* fixed step cards (LWE encryption) */
+.stepcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: #0d1320; outline: none; }
+.stepcard h4 { margin: 0 0 6px; font-size: 13.5px; color: #94a3b8; }
+.stepcard .body.mut { font-size: 12.5px; }
+.stepcard.done h4 { color: #cbd5e1; }
+.stepcard.on { border-color: #7c3aed; box-shadow: 0 0 0 1px #7c3aed, 0 0 18px rgba(124, 58, 237, .25); }
+.stepcard.on h4 { color: #e9d5ff; }
+.stepcard:focus-visible { box-shadow: 0 0 0 2px #a78bfa; }

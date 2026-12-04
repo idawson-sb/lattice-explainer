@@ -5,6 +5,7 @@ import { createStage, THREE, C, label, line, ball, clear, REDUCED_MOTION } from 
 import { lpKeyGen, lpEncrypt, lpDecrypt, centered, mod } from '../math.js';
 import { $, bindSliders, legend, hint } from '../ui.js';
 import { makeClock } from './clock.js';
+import { addTips } from '../tips.js';
 
 export const id = 'regev';
 export const title = 'LWE encryption';
@@ -54,7 +55,12 @@ export const html = `
   <div class="row"><button class="act" data-id="s3" disabled>3. Alice decrypts</button>
     <button class="act" data-id="s4" disabled>4. What an attacker sees</button></div>
 </div>
-<div data-id="step"></div>
+<div class="steps">
+  <section class="stepcard" data-step="1" tabindex="-1"><h4>Step 1. Alice makes her keys</h4><div class="body mut"></div></section>
+  <section class="stepcard" data-step="2" tabindex="-1"><h4>Step 2. Bob encrypts the bit</h4><div class="body mut"></div></section>
+  <section class="stepcard" data-step="3" tabindex="-1"><h4>Step 3. Alice decrypts</h4><div class="body mut"></div></section>
+  <section class="stepcard" data-step="4" tabindex="-1"><h4>Step 4. What an attacker (Eve) sees</h4><div class="body mut"></div></section>
+</div>
 <p class="mut">This example uses q = 97, n = 4 and noise in [−1, 1], so that the numbers are small. Real schemes use n in the hundreds.</p>
 
 <h3>Part 2: when does decryption fail?</h3>
@@ -87,11 +93,36 @@ const matS = (A) => A.map((r) => '  [' + r.map((x) => String(x).padStart(3)).joi
 export function init(text, el) {
   const st = createStage(el, { camPos: [0, 0, 50] });
   legend(el, [[ORANGE, 'Bob’s mask'], ['#facc15', 'v (sent)'], [TEAL, 'Alice’s mask'], ['#f472b6', 'w = v − Alice’s mask'],
-    ['#4ade80', 'w for m = 0 (part 2)'], ['#a78bfa', 'w for m = 1 (part 2)']]);
+    ['#4ade80', 'bars: bit 0'], ['#a78bfa', 'bars: bit 1']]);
   hint(el, 'Drag to rotate · scroll to zoom');
   const clock = makeClock(st.scene);
   const P = bindSliders(text, () => many());
-  const stepBox = $(text, '[data-id=step]'), btn = (k) => $(text, `[data-id=${k}]`);
+  const btn = (k) => $(text, `[data-id=${k}]`);
+  const cards = [...text.querySelectorAll('.stepcard')];
+  const PH = ['Press “1. Alice makes keys” to run this step.', 'Press “2. Bob encrypts” to run this step.',
+    'Press “3. Alice decrypts” to run this step.', 'Press “4. What an attacker sees” to run this step.'];
+  const NEXT = ['2. Bob encrypts', '3. Alice decrypts', '4. What an attacker sees'];
+  function resetCards(from) {
+    for (let i = from; i <= 4; i++) { const b = cards[i - 1].querySelector('.body'); b.className = 'body mut'; b.textContent = PH[i - 1]; cards[i - 1].classList.remove('on', 'done'); }
+  }
+  // Put the text of step n in its card, clear the later cards, and move the focus to the card.
+  function fill(n, html) {
+    const card = cards[n - 1], body = card.querySelector('.body');
+    body.className = 'body'; body.innerHTML = html;
+    addTips(body, glossary);
+    if (n < 4) {
+      // A "next" button at the end of the card, so the reader does not have to scroll back up.
+      const nx = document.createElement('button');
+      nx.className = 'act primary'; nx.textContent = `Next: ${NEXT[n - 1]} ▶`;
+      nx.onclick = () => [step2, step3, step4][n - 1]();
+      body.appendChild(nx);
+    }
+    resetCards(n + 1);
+    cards.forEach((c, i) => { c.classList.toggle('on', c === card); if (i < n - 1) c.classList.add('done'); });
+    card.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+    card.focus({ preventScroll: true });
+    return body;
+  }
   let ex = null, anim = null;
 
   // ---------- clock drawing helpers ----------
@@ -107,7 +138,7 @@ export function init(text, el) {
     const key = lpKeyGen(Q1, N1, B1);
     ex = { key, m: +btn('m').value, step: 0 };
     btn('s2').disabled = btn('s3').disabled = btn('s4').disabled = true;
-    stepBox.innerHTML = '<p class="mut">Press “1. Alice makes keys”.</p>';
+    resetCards(1);
     anim = null; clock.frame(Q1); clock.clearDyn();
   }
   function step1() {
@@ -115,14 +146,13 @@ export function init(text, el) {
     ex.step = 1;
     const { A, s, e, b } = ex.key;
     clock.frame(Q1); clock.clearDyn();
-    stepBox.innerHTML = `
-<div class="ctl"><b>Step 1. Alice makes her keys</b>
+    fill(1, `
 <p>Alice chooses a <b>secret</b> s: ${N1} small numbers, each −1, 0 or 1. She keeps s private.</p>
 <p>She chooses a random 4×4 matrix A (any numbers from 0 to 96) and a small <b>error</b> e. Then she computes <code>b = A·s + e</code> (mod 97).</p>
 <div class="out">A =\n${matS(A)}\n<span class="ct">s = ${vecS(s)}   (private)</span>\ne = ${vecS(e)}   (Alice discards it)\n\nb₁ = ${dotS(A[0], s)} + ${p(e[0])} = ${dotV(A[0], s) + e[0]} → mod 97 = ${b[0]}\n<b>b = ${vecS(b)}</b></div>
 <p><b>Public key:</b> A and b. Alice publishes them. <b>Private key:</b> s.</p>
 <p>Why the error e? Without e, anyone could solve <code>b = A·s</code> for s with school algebra (4 equations, 4 unknowns).
-With e, the equations are all a little wrong, and the problem becomes LWE (chapter 4). With large n, nobody knows a fast way to find s.</p></div>`;
+With e, the equations are all a little wrong, and the problem becomes LWE (chapter 4). With large n, nobody knows a fast way to find s.</p>`);
     btn('s2').disabled = false;
   }
   function step2() {
@@ -138,8 +168,8 @@ With e, the equations are all a little wrong, and the problem becomes LWE (chapt
     dot(mask, Q1, ORANGE); tag(`Bob’s mask ${mask}`, mask, Q1, '', clock.R + 2.6);
     if (ex.m) arc(mask, half, Q1, '#facc15', clock.R - 1.2);
     dot(ct.v, Q1, '#facc15', 0.5, clock.R - 1.2); tag(`v = ${ct.v}`, ct.v, Q1, 'yellow', clock.R - 3.2);
-    stepBox.innerHTML = `
-<div class="ctl"><b>Step 2. Bob encrypts the bit m = ${ex.m}</b>
+    fill(2, `
+<p>Bob encrypts the bit <b>m = ${ex.m}</b>.</p>
 <p>Bob takes Alice's public key (A, b). He chooses <b>his own</b> small secret r, and two small errors e₁ and e₂. He uses them for this one message only.</p>
 <div class="out">r = ${vecS(ct.r)}   e₁ = ${vecS(ct.e1)}   e₂ = ${ct.e2}</div>
 <p><b>(a) Bob's “public half”</b>: <code>u = Aᵀr + e₁</code>. It hides r in the same way that b hides s.</p>
@@ -148,7 +178,7 @@ With e, the equations are all a little wrong, and the problem becomes LWE (chapt
 <div class="out"><span class="co">mask = ${dotS(b, ct.r)} + ${p(ct.e2)} = ${maskRaw} → mod 97 = <b>${mask}</b></span></div>
 <p><b>(c) Hide the bit</b>: <code>v = mask + m·⌊q/2⌉</code>. Bit 0 adds 0. Bit 1 adds ⌊97/2⌉ = ${half}, which is half a turn of the clock.</p>
 <div class="out"><span class="cy">v = ${mask} + ${ex.m}·${half} = ${mask + ex.m * half} → mod 97 = <b>${ct.v}</b></span></div>
-<p>Bob sends the ciphertext <b>(u, v)</b> to Alice. On the clock: the <span class="co">orange</span> dot is Bob's mask${ex.m ? ', and the <span class="cy">yellow</span> arc is the half turn for bit 1' : ''}. The <span class="cy">yellow</span> dot is v.</p></div>`;
+<p>Bob sends the ciphertext <b>(u, v)</b> to Alice. On the clock: the <span class="co">orange</span> dot is Bob's mask${ex.m ? ', and the <span class="cy">yellow</span> arc is the half turn for bit 1' : ''}. The <span class="cy">yellow</span> dot is v.</p>`);
     btn('s3').disabled = false; btn('s4').disabled = true;
   }
   function step3() {
@@ -166,8 +196,7 @@ With e, the equations are all a little wrong, and the problem becomes LWE (chapt
     dot(ct.v, Q1, '#facc15', 0.5, clock.R - 1.2);
     // Animate: turn the clock back from v by Alice's mask.
     anim = { from: ct.v, len: -maskA, t0: performance.now(), w: dec.w, done: false, mover: null };
-    stepBox.innerHTML = `
-<div class="ctl"><b>Step 3. Alice decrypts</b>
+    fill(3, `
 <p>Alice gets (u, v). She computes <b>her mask</b> <code>sᵀu</code> with her private s and Bob's u:</p>
 <div class="out"><span class="ct">Alice’s mask = ${dotS(s, ct.u)} = ${aRaw} → mod 97 = <b>${maskA}</b></span>\n<span class="co">Bob’s mask   = ${ex.maskB}</span>\ndifference   = ${diff}   ← small!</div>
 <p><b>Why are the two masks almost equal?</b> Put in b = A·s + e and u = Aᵀr + e₁:</p>
@@ -176,17 +205,65 @@ With e, the equations are all a little wrong, and the problem becomes LWE (chapt
 <p>Now Alice subtracts: <code>w = v − sᵀu</code>. On the clock, the <span class="ck">pink</span> dot turns back from v by her mask.</p>
 <div class="out">w = ${ct.v} − ${maskA} = ${ct.v - maskA} → mod 97 = <b class="ck">${dec.w}</b>\ndistance from w to 0:  ${dist0}\ndistance from w to ${half}: ${distH}</div>
 <p>w is nearer to <b>${dec.m ? half : 0}</b>, so the bit is <b>${dec.m}</b>. ${dec.m === ex.m ? '<span class="ok">Correct: Bob sent ' + ex.m + '.</span>' : '<span class="bad">Wrong: the noise was too large.</span>'}</p>
-<p>The rule: the green half (distance to 0 less than q/4 ≈ 24) gives 0, the red half gives 1. Here the noise was ${Math.abs(centered(dec.w - ex.m * half, Q1))}, far below 24.</p></div>`;
+<p>The rule: the green half (distance to 0 less than q/4 ≈ 24) gives 0, the red half gives 1. Here the noise was ${Math.abs(centered(dec.w - ex.m * half, Q1))}, far below 24.</p>`);
     btn('s4').disabled = false;
   }
   function step4() {
-    stepBox.innerHTML += `
-<div class="ctl"><b>4. What an attacker (Eve) sees</b>
-<p>Eve sees everything that was sent: A, b, u and v. She does not see s, r or the errors.</p>
-<ul><li>To compute the mask like Bob, she needs r. But r is hidden in u = Aᵀr + e₁, which is an LWE problem.</li>
-<li>To compute the mask like Alice, she needs s. But s is hidden in b = A·s + e, which is also an LWE problem.</li></ul>
-<p>Without a mask, v is just a point at a random-looking place on the clock. It is near 0 or near q/2 with the same chance, so it tells Eve nothing about the bit.</p>
-<p>This only holds for large n. With n = 4 as here, Eve can simply try all 3⁴ = 81 possible values of s. ML-KEM (chapter 6) uses 768 secret numbers.</p></div>`;
+    anim = null;
+    const { A, b } = ex.key, ct = ex.ct, half = Math.round(Q1 / 2);
+    // Where v lands for many messages, as Eve sees it (same public key, new r each time).
+    const v0 = [], v1 = [];
+    for (let i = 0; i < 4000; i++) { const m = i & 1; (m ? v1 : v0).push(lpEncrypt(Q1, ex.key, m, { B: B1 }).v); }
+    clock.frame(Q1); clock.clearDyn();
+    clock.bars(clock.histogram(v0, Q1, 97), Q1, C.good, { scale: 0.5, widthFrac: 0.42, shift: -0.22 });
+    clock.bars(clock.histogram(v1, Q1, 97), Q1, C.purple, { scale: 0.5, widthFrac: 0.42, shift: 0.22 });
+    // This message: v, and the two masks that would explain it.
+    const m0 = ct.v, m1 = mod(ct.v - half, Q1);
+    dot(ct.v, Q1, '#facc15', 0.6, clock.R - 0.3); tag(`v = ${ct.v}  (Eve sees this)`, ct.v, Q1, 'yellow big', clock.R + 6.5);
+    dot(m0, Q1, ORANGE, 0.42, clock.R - 2.2); tag(`mask ${m0} if bit = 0 ?`, m0, Q1, '', clock.R - 4.3);
+    dot(m1, Q1, ORANGE, 0.42, clock.R - 2.2); tag(`mask ${m1} if bit = 1 ?`, m1, Q1, '', clock.R - 4.3);
+    arc(m1, half, Q1, ORANGE, clock.R - 2.2);
+    const eve = fill(4, `
+<p>Eve sees everything that was sent: A, b, u and v. She does not see s, r or any of the errors.</p>
+<p><b>The picture now shows Eve's view.</b></p>
+<ul>
+  <li>The <span class="cy">yellow</span> dot is v = ${ct.v}, the number that Bob sent.</li>
+  <li>To read the bit, Eve must know the mask. Two masks fit (orange dots, joined by a half turn):
+  mask ${m0} if the bit is 0, or mask ${m1} if the bit is 1. She cannot tell which, because she cannot compute the mask.</li>
+  <li>The bars count where v lands for <b>2000 encryptions of 0</b> (<span class="c1">green</span>) and <b>2000 encryptions of 1</b> (<span class="cp">purple</span>), with this public key.
+  Both colors are spread over the <b>whole ring</b>, mixed together. So the place of v tells Eve nothing about the bit.</li>
+</ul>
+<p>Compare with Part 2 below: <b>after</b> Alice subtracts her mask, the green bars all go to the top and the purple bars all go to the bottom. Only the private key s does that.</p>
+<p><b>Why can Eve not compute the mask?</b></p>
+<ul><li>Bob's way (bᵀr + e₂) needs r. But r is hidden in u = Aᵀr + e₁: an LWE problem.</li>
+<li>Alice's way (sᵀu) needs s. But s is hidden in b = A·s + e: also an LWE problem.</li></ul>
+<p><b>But this example is tiny.</b> s has only 4 numbers, each −1, 0 or 1. That is 3⁴ = 81 choices, so Eve can try them all:</p>
+<button class="act" data-id="brute">Let Eve try all 81 secrets</button>
+<div class="out" data-id="bruteout" style="display:none"></div>`);
+    eve.querySelector('[data-id=brute]').onclick = () => {
+      const out = eve.querySelector('[data-id=bruteout]'); out.style.display = 'block';
+      const vals = [-1, 0, 1], hits = []; let tried = 0;
+      for (const a of vals) for (const b2 of vals) for (const c of vals) for (const d of vals) {
+        const sg = [a, b2, c, d]; tried++;
+        const err = b.map((bi, i) => centered(bi - dotV(A[i], sg), Q1));
+        if (err.every((x) => Math.abs(x) <= B1)) hits.push({ sg, err });
+      }
+      const lines = hits.map((h) => `s = ${vecS(h.sg)}: b − A·s = ${vecS(h.err)}  ← all small, so this is the secret`);
+      const sg = hits[0]?.sg;
+      const w = sg ? mod(ct.v - dotV(sg, ct.u), Q1) : null;
+      out.innerHTML = `Eve tries each s and checks if b − A·s is small (it must be equal to e).
+Tried ${tried} values of s. ${hits.length} fit:
+${lines.join('\n')}
+` +
+        (sg ? `
+With this s: w = v − sᵀu = ${w}, which is ${Math.abs(centered(w, Q1)) < Q1 / 4 ? 'near 0 → bit 0' : 'near 49 → bit 1'}.
+<span class="bad">Eve read the bit.</span> ` : '') +
+        `
+
+<b>Why this fails for real ML-KEM:</b> there, s has 768 numbers, each from −2 to 2. Trying all of them means 5⁷⁶⁸ ≈ 10⁵³⁷ choices. ` +
+        `The best known attacks (lattice reduction, chapter 3) are much faster than that, but still need about 2¹⁸⁰ steps. A computer doing 10¹⁸ steps per second would need far longer than the age of the universe.`;
+      out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
   }
   function countDemo() {
     clock.frame(Q1); clock.clearDyn();
